@@ -1,5 +1,18 @@
 # quant-agent
 
+## 第一次使用：离线复盘
+
+本仓处理已经完成的研究。使用 Python 3.10–3.12，按 [Install](#install) 准备独立环境。在仓库根目录先识别随仓样例，再检查离线复盘和 Studio 助手的输入输出。
+
+```bash
+quant-review detect tests/fixtures/sample_run
+python -m pytest -q tests/test_graph_offline.py tests/test_workbench_assistant.py
+```
+
+样例的识别结果为 `a-share-multifactor`。若提示缺少 `langgraph` 或 `langchain_core`，请核对当前解释器与本仓锁定环境。CLI 在启动时会导入复盘图，离线运行也需要本地依赖。复盘测试用临时样例核对笔记和清单；助手测试核对离线证据引用。对自己的已完成运行执行下方 `quant-review run` 时，默认在运行目录写 `review_manifest.json`，笔记写到解析出的笔记根目录下的 `experiment-log/`，可从返回的 `manifest_path` 和 `report_path` 找到。
+
+接入 Studio 时，在 [研究项目的助手配置](https://github.com/PureSaber/quant-studio/blob/main/RESEARCH_WORKSPACE.md) 中将 `quant-agent` 指向这个环境的 Python。先预览证据并使用离线整理，回执应显示 `mode=evidence_only`、`model_invoked=false`。在线建议另需用户确认发送。要找历史相似研究，用 `quant-research-history`；要形成新实验草案，用 `quant-propose`。
+
 金融研究助手的离线质量评测见 [assistant assessment](docs/assistant-assessment.md)。
 `quant-assistant-eval` 提供隐藏答案的证据导出、确定性基线、独立标注评分及可读报告；
 单独记录评分器回归与基线表现，不宣称测量了在线模型质量。
@@ -14,7 +27,7 @@ Studio 可通过独立进程调用 `quant-research-workflow federate`；Lab 保�
 
 Studio的项目证据解释接口见[工作台研究助手](docs/WORKBENCH_ASSISTANT.md)，支持离线整理及显式授权的模型建议。
 
-LangGraph review layer for the PureSaber quant stack. It reads completed run outputs from sibling repos (starting with `a-share-multifactor`), applies deterministic QA rules, optionally calls an LLM for interpretation, and writes experiment notes plus a `review_manifest.json` back into the run directory.
+LangGraph review layer for the PureSaber quant stack. It reads completed run outputs from sibling repos (starting with `a-share-multifactor`), applies deterministic QA rules, optionally calls an LLM for interpretation, and writes notes under the resolved notes root and a `review_manifest.json` in the run directory.
 
 ## What it does (and does not do)
 
