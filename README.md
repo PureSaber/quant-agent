@@ -2,14 +2,21 @@
 
 ## 第一次使用：离线复盘
 
-本仓处理已经完成的研究。使用 Python 3.10–3.12，按 [Install](#install) 准备独立环境。在仓库根目录先识别随仓样例，再检查离线复盘和 Studio 助手的输入输出。
+`quant-review run` 支持复盘 A 股多因子（`a-share-multifactor`）和期货价差（`quant-futures-spread`）的回测结果。`quant-review detect` 用于识别项目。对于标准 v2 产物，识别结果来自运行记录中的项目名，实际复盘由对应的适配器执行。
+
+使用 Python 3.10–3.12，按 [Install](#install) 准备独立环境。在仓库根目录识别随仓样例，再运行离线复盘与 Studio 助手测试。
 
 ```bash
 quant-review detect tests/fixtures/sample_run
 python -m pytest -q tests/test_graph_offline.py tests/test_workbench_assistant.py
 ```
 
-样例的识别结果为 `a-share-multifactor`。若提示缺少 `langgraph` 或 `langchain_core`，请核对当前解释器与本仓锁定环境。CLI 在启动时会导入复盘图，离线运行也需要本地依赖。复盘测试用临时样例核对笔记和清单；助手测试核对离线证据引用。对自己的已完成运行执行下方 `quant-review run` 时，默认在运行目录写 `review_manifest.json`，笔记写到解析出的笔记根目录下的 `experiment-log/`，可从返回的 `manifest_path` 和 `report_path` 找到。
+样例应识别为 `a-share-multifactor`。测试在临时目录中核对复盘笔记、清单和离线证据引用。CLI 启动时会加载复盘图，离线模式也需要锁定环境中的 `langgraph` 和 `langchain_core`。
+
+对已完成的回测执行 `quant-review run --run-dir <运行目录> --offline --json`，从返回结果中查看两个路径。
+
+- `report_path` 指向笔记根目录下 `experiment-log/` 中的复盘报告。
+- `manifest_path` 指向运行目录中的 `review_manifest.json`。用 `quant-lab scan --root` 收录复盘清单时，指定各次运行的父目录。例如，复盘 `tests/fixtures/sample_run` 后，扫描 `tests/fixtures`。
 
 接入 Studio 时，在 [研究项目的助手配置](https://github.com/PureSaber/quant-studio/blob/main/RESEARCH_WORKSPACE.md) 中将 `quant-agent` 指向这个环境的 Python。先预览证据并使用离线整理，回执应显示 `mode=evidence_only`、`model_invoked=false`。在线建议另需用户确认发送。要找历史相似研究，用 `quant-research-history`；要形成新实验草案，用 `quant-propose`。
 
@@ -27,18 +34,16 @@ Studio 可通过独立进程调用 `quant-research-workflow federate`；Lab 保�
 
 Studio的项目证据解释接口见[工作台研究助手](docs/WORKBENCH_ASSISTANT.md)，支持离线整理及显式授权的模型建议。
 
-LangGraph review layer for the PureSaber quant stack. It reads completed run outputs from sibling repos (starting with `a-share-multifactor`), applies deterministic QA rules, optionally calls an LLM for interpretation, and writes notes under the resolved notes root and a `review_manifest.json` in the run directory.
+## Review workflow
 
-## What it does (and does not do)
+LangGraph loads a completed run, validates any standard artifacts and applies project-specific checks. Offline review runs by default. Use `--llm` for additional explanation and critique.
 
-| Does | Does not |
-|------|----------|
-| Post-backtest review of IC / stats / IC decay CSVs | Fetch market data |
-| Validate the immutable standard run contract before review | Repair mutated run artifacts |
-| Rule-based QA (NaN factors, weak IC, backtest stats, IC decay, run diff) | Run backtests or replace `quant-data-kit` |
-| Optional LLM explain + skeptic nodes | Embed inside multifactor |
-| Write markdown to `experiment-log/` | Require API keys in CI (`--offline`) |
-| Emit `review_manifest.json` for quant-lab scanning | |
+| Project | Review inputs |
+| --- | --- |
+| `a-share-multifactor` | Factor IC, IC decay and backtest statistics from standard v2 metrics or the run’s CSV files |
+| `quant-futures-spread` | Backtest statistics from standard v2 metrics or `performance/summary.csv` |
+
+Each review writes a Markdown report under `experiment-log/` and a `review_manifest.json` in the run directory for `quant-lab`.
 
 ## Install
 
@@ -178,7 +183,7 @@ Prompt-emulated JSON mode is not a guarantee of provider conformance.
 
 ## Adding adapters
 
-Implement `RunAdapter` in `src/quant_agent/adapters/` and register in `get_adapter()`. Planned: `sklearn-stock-trend`, futures spread.
+Implement `RunAdapter` in `src/quant_agent/adapters/` and register it in `get_adapter()`. Planned: `sklearn-stock-trend`.
 
 ## Tests
 
